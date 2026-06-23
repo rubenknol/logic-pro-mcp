@@ -66,6 +66,52 @@ npm run build
    add a **Mackie Control** surface using `MCU Cmd` as Input and `MCU Fb` as
    Output, and filter both MCU buses out of track inputs.
 
-**Register with an MCP client** — point it at `node /ABSOLUTE/PATH/dist/index.js`
-and set `LOGIC_MCP_PYTHON=/ABSOLUTE/PATH/.venv/bin/python` so the worker uses the
-venv. (`dist/` is gitignored — run `npm run build` after cloning.)
+## Configure your AI harness
+
+The server is a stdio MCP server: run `dist/index.js` with `node`, and set
+`LOGIC_MCP_PYTHON` to the venv's Python so the worker uses the right interpreter.
+Use **absolute paths** everywhere — most harnesses don't run from this directory.
+(`dist/` is gitignored, so run `npm run build` first.)
+
+The base config block, reused by every harness below:
+
+```json
+{
+  "command": "/ABSOLUTE/PATH/TO/node",
+  "args": ["/ABSOLUTE/PATH/logic-pro-mcp/dist/index.js"],
+  "env": { "LOGIC_MCP_PYTHON": "/ABSOLUTE/PATH/logic-pro-mcp/.venv/bin/python" }
+}
+```
+
+Find your absolute paths with `which node` and `pwd`.
+
+**Claude Code** — register from the repo root (writes to `~/.claude.json`):
+
+```bash
+npm run build
+claude mcp add logic-pro "$(which node)" "$(pwd)/dist/index.js" \
+  --env LOGIC_MCP_PYTHON="$(pwd)/.venv/bin/python"
+```
+
+Or drop a `.mcp.json` in a project root to share it with that project
+(`claude mcp add` with `--scope project` does the same):
+
+```json
+{ "mcpServers": { "logic-pro": { <base config block> } } }
+```
+
+**Claude Desktop** — edit
+`~/Library/Application Support/Claude/claude_desktop_config.json`, add the server
+under `mcpServers`, then restart the app:
+
+```json
+{ "mcpServers": { "logic-pro": { <base config block> } } }
+```
+
+**Other harnesses** (Cursor, Cline, custom SDK clients) take the same shape:
+a stdio server with `command`, `args`, and `env`. Consult the host's MCP docs
+for where its config file lives.
+
+After registering, confirm the tools load (in Claude Code: `/mcp` should list
+`logic-pro`). If they don't, check the worker can start standalone:
+`.venv/bin/python python/worker.py` and send `{"id":1,"method":"ping"}`.
