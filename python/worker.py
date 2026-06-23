@@ -181,6 +181,28 @@ def _playhead_goto(params: dict) -> dict:
             "position": write_region.read_position(app)}
 
 
+def _cycle_read(params: dict) -> dict:
+    """Read the cycle locators (start/end bar) via AX (focus-independent)."""
+    from logic import axui, write_region
+    app = axui.app_element()
+    if app is None:
+        raise RuntimeError("Logic not running")
+    return write_region.read_cycle(app)
+
+
+def _cycle_set(params: dict) -> dict:
+    """Set the cycle locators to start_bar/end_bar via AX (focus-independent),
+    optionally toggling cycle on/off."""
+    from logic import axui, write_region
+    app = axui.app_element()
+    if app is None:
+        raise RuntimeError("Logic not running")
+    result = write_region.set_cycle(app, int(params["start_bar"]), int(params["end_bar"]))
+    if "enable" in params and params["enable"] is not None:
+        result["cycle_enabled"] = write_region.set_cycle_enabled(app, bool(params["enable"]))
+    return {"ok": True, **result}
+
+
 HANDLERS = {
     "ping": lambda p: {"pong": True},
     "smf.read": lambda p: smf.read(p["path"]),
@@ -207,6 +229,8 @@ HANDLERS = {
     "mcu.jog": lambda p: (_mcu().jog(int(p.get("delta", 1))), {"ok": True})[1],
     "playhead.position": _playhead_position,
     "playhead.goto": _playhead_goto,
+    "cycle.read": _cycle_read,
+    "cycle.set": _cycle_set,
 }
 
 

@@ -45,6 +45,8 @@ work**, and is testable standalone via `python/cli.py` and `python/mcudev.py`.
 - **Surface** — read full control-surface state (faders, V-pots, meters,
   timecode, lit buttons) and press any Mackie button with modifiers.
 - **Playhead** — read position and go-to-bar via AX (focus-independent).
+- **Cycle** — read or set the loop region (start/end bar) and toggle cycle
+  on/off via AX (focus-independent).
 - **MIDI content** — read the selected region or whole timeline as note data;
   record notes onto a track at a bar (IAC streaming); write notes to a `.mid`.
 
@@ -65,6 +67,9 @@ npm run build
 3. In Logic ▸ Settings ▸ MIDI: enable **MMC input** ("Listen to MMC Input"),
    add a **Mackie Control** surface using `MCU Cmd` as Input and `MCU Fb` as
    Output, and filter both MCU buses out of track inputs.
+4. For cycle locator control: show the locators in the Control Bar LCD
+   (right-click the Control Bar ▸ Customize Control Bar and Display ▸ LCD ▸
+   **Custom** ▸ check **Locators (Bar/Beat)**).
 
 ## Configure your AI harness
 

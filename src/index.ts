@@ -211,6 +211,35 @@ server.tool(
   }
 );
 
+// --- Cycle (loop) locators (via AX, focus-independent) -----------------------
+server.tool(
+  "logic_cycle",
+  "Read or set the cycle (loop) region. With no start/end, reads the current " +
+    "locators. With start_bar and end_bar (1-based), sets the loop to span those " +
+    "bars (downbeat to downbeat) and optionally turns cycle on/off via 'enable'. " +
+    "Focus-independent — does not bring Logic to the foreground. Requires the " +
+    "locators to be shown in the Control Bar LCD.",
+  {
+    start_bar: z.number().int().min(1).optional().describe("1-based start bar (left locator)"),
+    end_bar: z.number().int().min(2).optional().describe("1-based end bar (right locator)"),
+    enable: z.boolean().optional().describe("turn cycle mode on (true) or off (false)"),
+  },
+  async ({ start_bar, end_bar, enable }) => {
+    if (start_bar === undefined && end_bar === undefined) {
+      const r = await bridge.call("cycle.read", {});
+      return { content: [{ type: "text", text: JSON.stringify(r) }] };
+    }
+    if (start_bar === undefined || end_bar === undefined) {
+      return {
+        content: [{ type: "text", text: JSON.stringify({ error: "provide both start_bar and end_bar to set the cycle" }) }],
+        isError: true,
+      };
+    }
+    const r = await bridge.call("cycle.set", { start_bar, end_bar, enable });
+    return { content: [{ type: "text", text: JSON.stringify(r) }] };
+  }
+);
+
 const transport = new StdioServerTransport();
 await server.connect(transport);
 process.stderr.write("logic-pro-mcp running on stdio\n");

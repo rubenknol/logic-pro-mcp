@@ -73,6 +73,101 @@ def read_position(app) -> dict:
             "beat": int(beat) if beat is not None else None}
 
 
+def _parent(el):
+    err, p = AX.AXUIElementCopyAttributeValue(el, AX.kAXParentAttribute, None)
+    return p if err == 0 else None
+
+
+def _locator_groups(app):
+    """Return the (start, end) cycle-locator scrubber groups: the non-Playhead
+    scrubber groups that contain a 'bar' slider, ordered top-to-bottom by frame
+    Y (top row = left/start locator, bottom row = right/end locator).
+
+    Requires the locators to be shown in the Control Bar LCD (Customize Control
+    Bar and Display ▸ LCD ▸ Custom ▸ Locators). Raises a clear error otherwise."""
+    bars = axui.find_all(
+        app,
+        lambda e: axui.role(e) == "AXSlider" and axui.attr(e, "AXDescription") == "bar",
+        maxdepth=40,
+    )
+    groups = []
+    for b in bars:
+        g = _parent(b)
+        if g is not None and axui.attr(g, "AXDescription") != "Playhead Position":
+            groups.append(g)
+    if len(groups) < 2:
+        raise RuntimeError(
+            "cycle locator fields not found — enable them in the Control Bar LCD "
+            "(right-click the Control Bar ▸ Customize Control Bar and Display ▸ "
+            "LCD ▸ Custom ▸ check 'Locators (Bar/Beat)')"
+        )
+    groups.sort(key=lambda g: axui.frame(g)[1])
+    return groups[0], groups[1]
+
+
+def _loc_field(group, desc):
+    return axui.find(
+        group,
+        lambda e: axui.role(e) == "AXSlider" and axui.attr(e, "AXDescription") == desc,
+        maxdepth=4,
+    )
+
+
+def _set_locator(group, bar: int) -> int:
+    """Set one locator scrubber group to the downbeat of `bar` (beat/division/
+    tick → 1). Pure AX value-steps — focus-independent."""
+    _step_to(_loc_field(group, "bar"), float(int(bar)))
+    for d in ("beat", "division", "tick"):
+        f = _loc_field(group, d)
+        if f is not None:
+            _step_to(f, 1.0)
+    return int(axui.attr(_loc_field(group, "bar"), AX.kAXValueAttribute))
+
+
+def _read_locator(group) -> dict:
+    out = {}
+    for d in ("bar", "beat", "division", "tick"):
+        f = _loc_field(group, d)
+        v = axui.attr(f, AX.kAXValueAttribute) if f is not None else None
+        out[d] = int(v) if v is not None else None
+    return out
+
+
+def read_cycle(app) -> dict:
+    """Read the cycle locators (start/end bar) via AX. Focus-independent."""
+    start_g, end_g = _locator_groups(app)
+    s, e = _read_locator(start_g), _read_locator(end_g)
+    return {"start_bar": s["bar"], "end_bar": e["bar"], "start": s, "end": e}
+
+
+def set_cycle(app, start_bar: int, end_bar: int) -> dict:
+    """Set the cycle's left/right locators to the downbeats of start_bar/end_bar.
+    Pure AX value-steps — focus-independent (does NOT bring Logic forward).
+    Does not change the cycle on/off state; the caller can toggle that."""
+    if end_bar <= start_bar:
+        raise ValueError(f"end_bar ({end_bar}) must be greater than start_bar ({start_bar})")
+    start_g, end_g = _locator_groups(app)
+    s = _set_locator(start_g, start_bar)
+    e = _set_locator(end_g, end_bar)
+    return {"start_bar": s, "end_bar": e}
+
+
+def set_cycle_enabled(app, on: bool) -> bool:
+    """Turn cycle (loop) mode on/off via the Control Bar's Cycle checkbox.
+    AXPress is focus-independent — no foreground. Returns the requested state."""
+    cb = axui.find(
+        app,
+        lambda e: axui.role(e) == "AXCheckBox" and axui.attr(e, "AXDescription") == "Cycle",
+        maxdepth=40,
+    )
+    if cb is None:
+        raise RuntimeError("Cycle toggle not found in the Control Bar")
+    cur = bool(axui.attr(cb, AX.kAXValueAttribute))
+    if cur != on:
+        axui.press(cb)
+    return on
+
+
 def _tracks_window(app):
     return axui.find(
         app,
