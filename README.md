@@ -11,9 +11,8 @@ that reaches project data. This server stitches together the macOS channels that
 *do* work — and deliberately favours the ones that **don't force Logic to the
 foreground**:
 
-- **MMC over MIDI** for transport (play/stop/record in the background).
-- **Mackie Control (MCU) over MIDI** for the mixer and control surface —
-  channels addressed by number, like real hardware.
+- **Mackie Control (MCU) over MIDI** for transport, the mixer, and the control
+  surface — channels addressed by number, like real hardware.
 - **Accessibility (AX) value reads/sets** for playhead position (focus-independent).
 - **SMF round-trip + IAC streaming** for reading and writing region note data.
 
@@ -37,7 +36,8 @@ work**, and is testable standalone via `python/cli.py` and `python/mcudev.py`.
 
 ## Supported operations
 
-- **Transport** — play / stop / record over MMC (background, no foreground).
+- **Transport** — play / stop / record over the MCU surface (background, no
+  foreground; falls back to MMC then key commands).
 - **Tracks** — list all channels (numbered, scanned across banks) with live
   state: arm, mute, solo, select, fader, pan, meter.
 - **Track control** — arm / mute / solo / select any channel by number.

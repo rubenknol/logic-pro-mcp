@@ -331,10 +331,17 @@ def quantize_selected_region(app, division: str = "1/16 Note") -> str:
 
 
 def stream_write(notes: list[dict], target_track: str, bar: int, bpm: float = 120.0,
-                 quantize: str | None = "1/16 Note") -> dict:
+                 quantize: str | None = "1/16 Note", transport=None) -> dict:
     """Record `notes` onto `target_track` at `bar` by streaming them via IAC
-    while Logic records — no import/cut/paste, lands on the armed track."""
+    while Logic records — no import/cut/paste, lands on the armed track.
+
+    `transport(action)` starts/stops the transport ('record'/'stop'). Defaults
+    to MMC, but the worker injects the MCU surface buttons (focus-independent
+    and the proven-reliable path)."""
     from . import midiport
+
+    if transport is None:
+        transport = lambda action: midiport.send_mmc(action)
 
     app = axui.app_element()
     if app is None:
@@ -351,11 +358,11 @@ def stream_write(notes: list[dict], target_track: str, bar: int, bpm: float = 12
 
     out = midiport.open_output("IAC")
 
-    # Start recording via MMC, not a synthetic R. MMC is focus-independent and
+    # Start recording via the surface (focus-independent), not a synthetic R —
     # sidesteps the post-export bug where R/space leak to Finder instead of
     # reaching Logic. VERIFY it started (the playhead must move).
     b0 = _bar_value(app)
-    midiport.send_mmc("record")
+    transport("record")
     recording = False
     for _ in range(8):
         time.sleep(0.2)
@@ -380,7 +387,7 @@ def stream_write(notes: list[dict], target_track: str, bar: int, bpm: float = 12
         time.sleep(0.1)
     midiport.stream_notes(out, notes, bpm)
     time.sleep(0.3)
-    midiport.send_mmc("stop")  # focus-independent stop (no synthetic space)
+    transport("stop")  # focus-independent stop (no synthetic space)
     try:
         out.close_port()
     except Exception:

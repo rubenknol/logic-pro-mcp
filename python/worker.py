@@ -22,19 +22,26 @@ from logic import smf
 
 
 def _transport(params: dict) -> dict:
-    """Transport control. Primary path is MMC over CoreMIDI (focus-independent —
-    Logic obeys it in the background). Falls back to frontmost key commands if
-    MMC isn't reachable (e.g. no IAC port / MMC input disabled in Logic)."""
+    """Transport control. Primary path is the MCU control surface (focus-
+    independent — Logic obeys it in the background, same channel a real Mackie
+    uses). Falls back to MMC, then to frontmost key commands."""
     action = params["action"]
     if action not in ("play", "stop", "record"):
         raise ValueError(f"unknown transport action: {action}")
 
-    # MMC primary.
+    # MCU surface primary (the play/stop/record buttons).
+    try:
+        _mcu().press(action)
+        return {"action": action, "ok": True, "via": "mcu"}
+    except Exception as exc:
+        mcu_error = str(exc)
+
+    # MMC fallback (needs MMC input enabled in Logic).
     try:
         from logic import midiport
 
         sent = midiport.send_mmc(action)
-        return {"action": action, "ok": True, "via": "mmc", **sent}
+        return {"action": action, "ok": True, "via": "mmc", "mcu_error": mcu_error, **sent}
     except Exception as exc:
         mmc_error = str(exc)
 
@@ -43,7 +50,8 @@ def _transport(params: dict) -> dict:
 
     keys.activate()
     keys.press_named("space" if action in ("play", "stop") else "r")
-    return {"action": action, "ok": True, "via": "keys", "mmc_error": mmc_error}
+    return {"action": action, "ok": True, "via": "keys",
+            "mcu_error": mcu_error, "mmc_error": mmc_error}
 
 
 def _export_and_read(params: dict) -> dict:
@@ -158,6 +166,7 @@ def _record_to_track(params: dict) -> dict:
     return write_region.stream_write(
         notes, params["track"], int(params["bar"]), params.get("bpm", 120.0),
         quantize=params.get("quantize", "1/16 Note"),
+        transport=lambda action: _mcu().press(action),
     )
 
 
