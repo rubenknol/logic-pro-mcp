@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Scratch MIDI exports used by the round-trip
+.scratch/
+/*.mid
+
+# Personal Logic projects / test fixtures (not source)
+*.logicx

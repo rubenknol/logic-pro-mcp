@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "logic-pro": {
+      "command": "/Users/rubenknol/.nvm/versions/node/v22.22.0/bin/node",
+      "args": ["/Users/rubenknol/Projects/logic-pro-mcp/dist/index.js"],
+      "env": {
+        "LOGIC_MCP_PYTHON": "/Users/rubenknol/Projects/logic-pro-mcp/.venv/bin/python"
+      }
+    }
+  }
+}
